@@ -19,4 +19,4 @@ jobs:
       - uses: j178/prek-action@ffc18817213fd6a7359ef0c4a8f3bcbc1590bee2 # v2.0.6
         with:
           # renovate: datasource=github-releases depName=j178/prek extractVersion=^v(?<version>.+)$
-          prek-version: "0.6.0"
+          prek-version: "0.6.1"
