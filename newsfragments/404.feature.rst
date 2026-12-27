@@ -1,0 +1,2 @@
+Use Dependabot's ``Updates`` lines to check grouped updates without an update type.
+Keep auto-merge off for missing or conflicting versions and report the dependency behind a major bump.

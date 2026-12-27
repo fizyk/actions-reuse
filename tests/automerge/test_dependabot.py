@@ -25,6 +25,8 @@ from commit_messages import (
     ZIZMOR_HEADLINE,
     ZIZMOR_PREFIXED_BODY,
     ZIZMOR_PREFIXED_HEADLINE,
+    ZOD_BODY,
+    ZOD_HEADLINE,
 )
 
 
@@ -122,6 +124,11 @@ from commit_messages import (
             id="shortened-headline-without-versions",
         ),
         pytest.param("Bump left-pad from 1.0.0 to 1.0.1", "", False, id="no-metadata"),
+        pytest.param("Bump a", "Updates `a` from 1 to 1.1", False, id="updates-without-metadata"),
+        pytest.param(
+            "Bump a", dependabot_body(entry("a", "1.1"), bumps="Updates `a` from 1 to 1.1"),
+            True, id="single-updates-line",
+        ),
         pytest.param(UV_BUILD_HEADLINE, UV_BUILD_BODY, True, id="requirement-0.x-minor"),
         pytest.param(
             "Update sphinx requirement from <8.2,>=8.1 to >=8.1,<8.3 in /docs",
@@ -351,3 +358,37 @@ def test_range_logs_why_it_does_not_read(caplog: pytest.LogCaptureFixture) -> No
     with caplog.at_level(logging.DEBUG, logger="automerge.dependabot"):
         assert extract_latest_major_from_range("^1.2") is None
     assert caplog.messages == ["Range '^1.2' is not comma-joined Python constraints."]
+
+
+def test_grouped_major_names_the_dependency() -> None:
+    decision = decide(ZOD_HEADLINE, ZOD_BODY)
+    assert not decision.arm
+    assert decision.reason == "bumps zod 3.25.76 to 4.6.7, a major version bump, skipping."
+
+
+def test_grouped_minors() -> None:
+    assert decide(ZOD_HEADLINE, ZOD_BODY.replace("4.6.7", "3.26.0")).arm
+
+
+def test_grouped_update_across_directories_without_types() -> None:
+    body = SETUP_UV_BODY.replace("  update-type: version-update:semver-minor\n", "")
+    assert decide(SETUP_UV_HEADLINE, body).arm
+
+
+@pytest.mark.parametrize(
+    ("updates", "arm"),
+    [
+        pytest.param("", False, id="missing"),
+        pytest.param("Updates `b` from v2.0 to v2.1", True, id="minor"),
+        pytest.param("Updates `b` from 0.1 to 0.2", False, id="breaking-before-1.0"),
+        pytest.param("Updates `b` from 2.0 to 2.1rc1", False, id="prerelease"),
+        pytest.param("Updates `c` from 2.0 to 2.1", False, id="wrong-name"),
+        pytest.param("Updates `b` from 2.0 to 2.1\nUpdates `c` from 1 to 1.1", False, id="extra"),
+        pytest.param("Updates `b` from 2.0 to 2.1\nUpdates `b` from 2.0 to 2.1", True, id="identical"),
+        pytest.param("Updates `b` from 2.0 to 2.1\nUpdates `b` from 2.0 to 2.2", False, id="conflict"),
+        pytest.param("Updates `b` from 2.0 to 2.1\nUpdates `b` from 2.0 to 3.0rc1", False, id="ambiguous"),
+    ],
+)
+def test_grouped_versions(updates: str, arm: bool) -> None:
+    body = dependabot_body(entry("a", "1.1"), entry("b", "2.1"), bumps=f"Updates `a` from 1 to 1.1\n{updates}")
+    assert decide("Bump a and b", body).arm is arm

@@ -18,7 +18,8 @@ VERSION = r"v?([0-9]+(?:\.[0-9]+)*)"
 HEADLINE_RE = re.compile(rf"(?:\w+(?:\([^)]*\))?!?: )?Bump .+ from {VERSION} to {VERSION}(?: in .+)?")
 # `Bumps [<name>](<url>) from <old> to <new>.[ <more sentences>]`
 BUMPS_RE = re.compile(rf"Bumps \[[^]]+\]\([^)]+\) from {VERSION} to {VERSION}\.(?: .*)?")
-DEPENDENCY_RE = re.compile(r"^- dependency-name:", re.MULTILINE)
+DEPENDENCY_RE = re.compile(r"^- dependency-name:[ \t]*([^\r\n]*)", re.MULTILINE)
+UPDATES_RE = re.compile(rf"Updates `([^`]+)` from {VERSION} to {VERSION}")
 UPDATE_TYPE_RE = re.compile(r"version-update:[a-z-]*")
 # `Update <name> requirement from <old range> to <new range>[ in <directory>]`
 REQUIREMENT_RE = re.compile(r"Update .+ requirement from (.+) to (.+?)(?: in /.*)?")
@@ -35,7 +36,8 @@ RANGE_RE = re.compile(rf"\s*{CONSTRAINT}(?:\s*,\s*{CONSTRAINT})*\s*")
 
 def decide(headline: str, body: str) -> Decision:
     """Judge a dependabot pull request by the message of its latest commit."""
-    dependencies = len(DEPENDENCY_RE.findall(body))
+    names = DEPENDENCY_RE.findall(body)
+    dependencies = len(names)
     if "version-update:" in body:
         # A grouped update lists one entry per dependency, so every entry has to be a
         # minor or patch: one major among them, or an entry without an update type,
@@ -65,15 +67,36 @@ def decide(headline: str, body: str) -> Decision:
     # so fall back to the versions in the commit headline. A long dependency name
     # (pre-commit names hooks by their repository URL) gets the headline cut down to
     # `Bump <name>`, so then read the versions from the body's `Bumps` line instead.
-    # Anything that does not read cleanly as a single dependency moving between plain
-    # dotted versions is skipped, so a major bump fixing an advisory cannot slip through.
     versions = read_versions(headline, body) if dependencies == 1 else None
     if versions is None:
-        return Decision(False, "has no update type and no versions to compare, skipping.")
+        return decide_updates(body, set(names))
     old_version, new_version = versions
     if is_major_bump(old_version, new_version):
         return Decision(False, f"bumps {old_version} to {new_version}, a major version bump, skipping.")
     return Decision(True, f"bumps {old_version} to {new_version}, not a major version bump.")
+
+
+def decide_updates(body: str, names: set[str]) -> Decision:
+    """Require one unambiguous version pair per name, even across multiple directories."""
+    updates: dict[str, tuple[str, str]] = {}
+    skip = Decision(False, "has no update type and no versions to compare, skipping.")
+    for line in body.splitlines():
+        if not line.startswith("Updates `"):
+            continue
+        match = UPDATES_RE.fullmatch(line)
+        if match is None:
+            return skip
+        name, old, new = match.groups()
+        if name in updates and updates[name] != (old, new):
+            return skip
+        updates[name] = (old, new)
+
+    if not names or updates.keys() != names:
+        return skip
+    for name, (old, new) in updates.items():
+        if is_major_bump(old, new):
+            return Decision(False, f"bumps {name} {old} to {new}, a major version bump, skipping.")
+    return Decision(True, "has no major version bumps among the listed dependencies.")
 
 
 def read_version_ranges(headline: str) -> tuple[str, str] | None:
