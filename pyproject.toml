@@ -24,6 +24,15 @@ generate_python_version_classifiers = false
 table_format = "long"
 sub_table_spacing = "\n"
 
+[tool.ruff.lint]
+select = [ "E4", "E7", "E9", "F", "G", "LOG", "T20" ]
+
+[tool.ruff.lint.per-file-ignores]
+# The automerge CLI reports decisions and GitHub Actions error annotations on stdout.
+".github/actions/automerge/automerge/cli.py" = [ "T201" ]
+# The release plan prints the tag summary and workflow annotations to the runner.
+".github/actions/release-plan/release_plan.py" = [ "T201" ]
+
 [tool.pytest]
 pythonpath = [ ".github/actions/automerge", ".github/actions/release-plan" ]
 testpaths = [ "tests" ]
