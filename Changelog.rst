@@ -3,6 +3,12 @@ Changelog
 
 .. towncrier release notes start
 
+actions-reuse 5.12.7 (2026-12-28)
+=================================
+
+No significant changes.
+
+
 actions-reuse 5.12.6 (2026-12-21)
 =================================
 
