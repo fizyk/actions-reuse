@@ -1,0 +1,1 @@
+- For projects using ``uv``, fail ``shared-pr-check`` before running ``tbump`` if ``uv.lock`` is missing or out of date.

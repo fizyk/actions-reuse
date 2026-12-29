@@ -9,6 +9,9 @@ pr-check
 Checks Pull Request for the added towncrier newsfragment if PR is not performed by a bot, and every Pull Request
 if tbump is correctly configured according to new codebase.
 
+When ``dependency-manager`` is ``uv``, the bump check requires an up-to-date ``uv.lock``.
+Run ``uv lock`` locally and commit any lockfile changes alongside ``pyproject.toml``.
+
 .. code-block:: yaml
 
     jobs:

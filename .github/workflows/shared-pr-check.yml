@@ -25,6 +25,7 @@ jobs:
         if: ${{ inputs.dependency-manager == 'uv' }}
         with:
           python-version: ${{ inputs.python-version }}
+          uv-install-options: --locked
           command: tbump --dry-run --only-patch $(uv run tbump current-version)"-x"
       - uses: $/.github/actions/pipenv
         if: ${{ inputs.dependency-manager != 'uv' }}
