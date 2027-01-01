@@ -107,3 +107,30 @@ updated-dependencies:
 ...
 
 Signed-off-by: dependabot[bot] <support@github.com>"""
+
+# fizyk/actions-reuse#403: two indirect dependencies, neither with an update type.
+ZOD_HEADLINE = "Bump zod and puppeteer"
+ZOD_BODY = """\
+Bumps [zod](https://github.com/colinhacks/zod) and [puppeteer](https://github.com/puppeteer/puppeteer). \
+These dependencies needed to be updated together.
+
+Updates `zod` from 3.25.76 to 4.6.7
+- [Release notes](https://github.com/colinhacks/zod/releases)
+- [Commits](https://github.com/colinhacks/zod/compare/v3.25.76...v4.6.7)
+
+Updates `puppeteer` from 25.10.0 to 25.16.0
+- [Release notes](https://github.com/puppeteer/puppeteer/releases)
+- [Changelog](https://github.com/puppeteer/puppeteer/blob/main/CHANGELOG.md)
+- [Commits](https://github.com/puppeteer/puppeteer/compare/puppeteer-v25.10.0...puppeteer-v25.16.0)
+
+---
+updated-dependencies:
+- dependency-name: zod
+  dependency-version: 4.6.7
+  dependency-type: indirect
+- dependency-name: puppeteer
+  dependency-version: 25.16.0
+  dependency-type: indirect
+...
+
+Signed-off-by: dependabot[bot] <support@github.com>"""
